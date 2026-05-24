@@ -1,0 +1,14 @@
+{
+  "name": "Convertisseur Pro — LYD Engineering",
+  "short_name": "UnitConv Pro",
+  "description": "Convertisseur d'unités professionnel avec unités composées",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0D1117",
+  "theme_color": "#0D1117",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "logo_lyd.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "logo_lyd.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

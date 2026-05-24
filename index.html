@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="UnitConv Pro">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="logo_lyd.png">
+<title>Convertisseur Pro — LYD Engineering</title>
+<style>
+:root {
+  --bg:      #0D1117;
+  --card:    #161B22;
+  --input:   #1C2128;
+  --result:  #0A2140;
+  --accent:  #2F81F7;
+  --accent2: #1F6FEB;
+  --main:    #E6EDF3;
+  --sub:     #8B949E;
+  --muted:   #484F58;
+  --border:  #30363D;
+  --ok:      #3FB950;
+  --err:     #F85149;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--main);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior: none;
+}
+
+/* ── App shell ─────────────────────────────────────────── */
+.app { max-width: 480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; flex: 1; }
+
+/* ── Header ─────────────────────────────────────────────── */
+.hdr {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px 12px calc(16px + env(safe-area-inset-left));
+  display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.hdr img { width: 38px; height: 38px; object-fit: contain; border-radius: 6px; }
+.hdr-txt { flex: 1; }
+.hdr-txt h1 { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.hdr-txt small { font-size: 10px; color: var(--sub); letter-spacing: 1px; }
+.badge {
+  background: rgba(47,129,247,.13); color: var(--accent);
+  border: 1px solid rgba(47,129,247,.27); border-radius: 10px;
+  padding: 2px 8px; font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+
+/* ── Main ───────────────────────────────────────────────── */
+.main { flex: 1; padding: 14px 14px 80px; display: flex; flex-direction: column; gap: 12px; }
+
+/* ── Field label ────────────────────────────────────────── */
+.lbl { display: block; font-size: 11px; font-weight: 600; color: var(--sub); letter-spacing: .5px; margin-bottom: 6px; }
+.lbl-ok { color: var(--ok); }
+
+/* ── Select wrapper ─────────────────────────────────────── */
+.sel-wrap { position: relative; }
+.sel-wrap::after {
+  content: '';
+  position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+  border: 5px solid transparent; border-top: 6px solid var(--sub);
+  pointer-events: none;
+}
+select, input[type=text] {
+  width: 100%; background: var(--input); border: 1px solid var(--border);
+  border-radius: 8px; padding: 11px 14px; font-size: 16px; color: var(--main);
+  font-family: inherit; appearance: none; -webkit-appearance: none; outline: none;
+  transition: border-color .15s;
+}
+select { padding-right: 36px; }
+select:focus, input[type=text]:focus { border-color: var(--accent); }
+select option { background: #161B22; color: #E6EDF3; }
+
+/* ── Result input ───────────────────────────────────────── */
+#resultInput {
+  background: var(--result);
+  border-color: rgba(47,129,247,.35);
+  color: var(--ok);
+  font-size: 22px; font-weight: 700;
+}
+
+/* ── Conversion card ────────────────────────────────────── */
+.conv-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.conv-row { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; align-items: end; }
+
+/* ── Compound panel ─────────────────────────────────────── */
+#cmpPanel { display: none; }
+.cmp-inner { display: flex; align-items: center; gap: 5px; }
+.cmp-inner .sel-wrap { flex: 1; min-width: 0; }
+.cmp-op { color: var(--sub); font-size: 17px; font-weight: 700; flex-shrink: 0; }
+.cmp-exp { color: var(--accent); font-size: 12px; font-weight: 700; align-self: flex-start; margin-top: 4px; flex-shrink: 0; }
+
+/* ── Compound toggle ────────────────────────────────────── */
+.btn-cmp {
+  display: none;
+  width: 100%; background: transparent;
+  border: 1px dashed var(--border); border-radius: 6px;
+  color: var(--muted); font-size: 12px; padding: 8px 14px;
+  text-align: left; cursor: pointer; font-family: inherit;
+  min-height: 36px; transition: all .15s;
+}
+.btn-cmp.active {
+  background: rgba(47,129,247,.09);
+  border: 1px solid rgba(47,129,247,.6); color: var(--accent); font-weight: 600;
+}
+
+/* ── Swap ───────────────────────────────────────────────── */
+.swap-row { display: flex; justify-content: center; }
+.btn-swap {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--input); border: 1px solid var(--border);
+  color: var(--main); font-size: 18px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.btn-swap:active { background: var(--accent); border-color: var(--accent); }
+.btn-swap:disabled { color: var(--muted); border-color: var(--muted); }
+
+/* ── Action buttons ─────────────────────────────────────── */
+.act-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btn-act {
+  background: var(--input); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--main); font-size: 11px; font-weight: 600;
+  padding: 10px 4px; cursor: pointer; font-family: inherit;
+  min-height: 48px; text-align: center; transition: all .15s;
+  line-height: 1.4;
+}
+.btn-act:active { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+
+/* ── Status bar ─────────────────────────────────────────── */
+.status {
+  background: var(--card); border-top: 1px solid var(--border);
+  padding: 8px 16px; font-size: 11px; color: var(--sub);
+  position: sticky; bottom: 0; min-height: 34px;
+  display: flex; align-items: center;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+.status.ok  { color: var(--ok);  }
+.status.err { color: var(--err); }
+
+/* ── Modal (bottom sheet) ───────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.72);
+  display: flex; align-items: flex-end; z-index: 1000;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.overlay.show { opacity: 1; pointer-events: auto; }
+.sheet {
+  background: var(--card); border-radius: 16px 16px 0 0;
+  border: 1px solid var(--border); border-bottom: none;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  width: 100%; max-width: 480px; margin: 0 auto;
+  transform: translateY(100%); transition: transform .25s ease;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.overlay.show .sheet { transform: translateY(0); }
+.sheet h2 { font-size: 17px; font-weight: 700; }
+.sep { height: 1px; background: var(--border); }
+
+/* Precision slider row */
+.prec-row { display: flex; align-items: center; gap: 10px; }
+.prec-row .lbl-side { font-size: 12px; color: var(--sub); }
+.prec-row input[type=range] { flex: 1; accent-color: var(--accent); }
+.prec-val { font-size: 18px; font-weight: 700; color: var(--accent); min-width: 22px; text-align: right; }
+
+/* Radio row */
+.radio-row { display: flex; gap: 20px; }
+.radio-row label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+input[type=radio] { accent-color: var(--accent); width: 17px; height: 17px; }
+
+/* Primary button */
+.btn-primary {
+  background: var(--accent); color: #fff; border: none; border-radius: 8px;
+  padding: 13px; font-size: 14px; font-weight: 700; cursor: pointer;
+  font-family: inherit; width: 100%;
+}
+.btn-primary:active { background: var(--accent2); }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="hdr">
+    <img src="logo_lyd.png" alt="" onerror="this.style.display='none'">
+    <div class="hdr-txt">
+      <h1>Convertisseur Pro</h1>
+      <small>UNIT CONVERTER · LYD Engineering</small>
+    </div>
+    <span class="badge">v2.1</span>
+  </header>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- Catégorie -->
+    <div>
+      <label class="lbl" for="typeSelect">CATÉGORIE</label>
+      <div class="sel-wrap">
+        <select id="typeSelect" onchange="onTypeChange()"></select>
+      </div>
+    </div>
+
+    <!-- Conversion card -->
+    <div class="conv-card">
+
+      <!-- Source row -->
+      <div class="conv-row">
+        <div>
+          <label class="lbl" for="valueInput">VALEUR</label>
+          <input type="text" inputmode="decimal" id="valueInput" value="1"
+                 placeholder="Valeur…" oninput="doConvert()">
+        </div>
+        <div>
+          <label class="lbl" id="fromLbl">DE</label>
+          <div class="sel-wrap" id="unit1Wrap">
+            <select id="unit1Sel" onchange="doConvert()"></select>
+          </div>
+          <div id="cmpPanel">
+            <div class="cmp-inner">
+              <div class="sel-wrap"><select id="cmpNumSel" onchange="doConvert()"></select></div>
+              <span class="cmp-op" id="cmpOp">÷</span>
+              <div class="sel-wrap"><select id="cmpDenSel" onchange="doConvert()"></select></div>
+              <sup class="cmp-exp hidden" id="cmpExp">²</sup>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compound toggle -->
+      <button class="btn-cmp" id="cmpBtn" onclick="toggleCmp()">
+        ⊕&nbsp; Décomposer en unités composées
+      </button>
+
+      <!-- Swap -->
+      <div class="swap-row">
+        <button class="btn-swap" id="swapBtn" onclick="swapUnits()" title="Inverser">⇄</button>
+      </div>
+
+      <!-- Result row -->
+      <div class="conv-row">
+        <div>
+          <label class="lbl lbl-ok">RÉSULTAT</label>
+          <input type="text" id="resultInput" readonly placeholder="—">
+        </div>
+        <div>
+          <label class="lbl" for="unit2Sel">VERS</label>
+          <div class="sel-wrap">
+            <select id="unit2Sel" onchange="doConvert()"></select>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /conv-card -->
+
+    <!-- Actions -->
+    <div class="act-row">
+      <button class="btn-act" onclick="saveFav()">⭐<br>Sauver</button>
+      <button class="btn-act" onclick="loadFav()">📂<br>Charger</button>
+      <button class="btn-act" onclick="openSettings()">⚙<br>Paramètres</button>
+    </div>
+
+  </main><!-- /main -->
+
+  <!-- Status -->
+  <div class="status" id="statusBar">  Prêt</div>
+
+</div><!-- /app -->
+
+<!-- Settings bottom sheet -->
+<div class="overlay" id="settingsOverlay" onclick="bgClick(event)">
+  <div class="sheet">
+    <h2>Paramètres d'affichage</h2>
+    <div class="sep"></div>
+
+    <div>
+      <label class="lbl">Décimales (précision)</label>
+      <div class="prec-row">
+        <span class="lbl-side">2</span>
+        <input type="range" id="precSlider" min="2" max="12" value="6"
+               oninput="document.getElementById('precVal').textContent=this.value">
+        <span class="lbl-side">12</span>
+        <span class="prec-val" id="precVal">6</span>
+      </div>
+    </div>
+
+    <div>
+      <label class="lbl">Mode d'affichage</label>
+      <div class="radio-row">
+        <label><input type="radio" name="sci" value="0" id="modeNormal" checked> Normal</label>
+        <label><input type="radio" name="sci" value="1" id="modeSci"> Scientifique</label>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="applySettings()">Appliquer</button>
+  </div>
+</div>
+
+<script>
+// ── Settings ──────────────────────────────────────────────────────────────────
+let precision = +( localStorage.getItem('prec') || 6);
+let sciMode   = +( localStorage.getItem('sci')  || 0);
+let cmpActive = false;
+
+// ── Unit data ─────────────────────────────────────────────────────────────────
+const UT = {
+  "Longueur":     { i:"📏", u:["mm","cm","dm","m","km","µm","nm","in","ft","yd","mi","nmi"],
+    f:[1,.1,.01,.001,1e-6,1000,1e6,1/25.4,5/1524,5/4572,1/1609319,1/1852000] },
+  "Force":        { i:"⚡", u:["N","kN","MN","kgf","gf","Tn","lbf","kips","dyn"],
+    f:[1,.001,1e-6,1295603/11772691,1295603/11772691000,1304103/11849927525,4567987/20319421,1641119/7300061903,100000] },
+  "Energie":      { i:"🔋", u:["J","kJ","MJ","Wh","kWh","BTU","cal","kcal","eV","erg"],
+    f:[1,.001,1e-6,1/3600,1/3600000,1/1055.06,.239006,.000239006,6.242e18,10000000] },
+  "Puissance":    { i:"💡", u:["W","kW","MW","HP","CV","BTU/h","kcal/h","kgm/s","ft·lb/s"],
+    f:[1,.001,1e-6,1/745.7,1/735.5,3.412142,.859845,1295603/11772691,.737562] },
+  "Pression":     { i:"🌡️", u:["Pa","kPa","MPa","bar","mbar","atm","mmHg","psi","kg/cm²","inHg"],
+    f:[1,.001,1e-6,1e-5,.01,1/101325,1250/166653,128327107/884784219278,2147483649/210596205264659,1/3386.39] },
+  "Temps":        { i:"⏱️", u:["ms","s","min","h","day","week","month","year","µs","ns"],
+    f:[1,.001,1/60000,1/3600000,1/86400000,1/604800000,1/2592000000,1/31536000000,1000,1000000] },
+  "Vitesse":      { i:"🚀", u:["m/s","km/h","mi/h","ft/s","knot","Ma","mm/s","cm/s","in/s"],
+    f:[1,3.6,2.23694,3.28084,1.94384,1/343,1000,100,39.3701] },
+  "Masse":        { i:"⚖️", u:["mg","g","kg","t","oz","lb","st","cwt","ton(US)","ton(UK)","u","ct"],
+    f:[1,.001,1e-6,1e-9,1/28349.5,1/453592,1/6350293,1/50802345,1/907184740,1/1016046909,1/1.66054e-21,.005] },
+  "Volume":       { i:"🧊", u:["mm³","cm³","dm³","m³","mL","L","in³","ft³","yd³","gal(US)","gal(UK)","qt","pt","fl oz","bbl"],
+    f:[1,.001,1e-6,1e-9,.001,1e-6,1/16387,1/28316846,1/764554858,1/3785411,1/4546090,1/946353,1/473176,1/29573.5,1/158987295] },
+  "Surface":      { i:"📐", u:["mm²","cm²","dm²","m²","km²","ha","a","in²","ft²","yd²","acre","mi²"],
+    f:[1,.01,.0001,1e-6,1e-12,1e-10,1e-8,1/645.16,1/92903,1/836127,1/4046856422,1/2589988110336] },
+  "Angle":        { i:"📐", u:["deg","rad","grad","rev","arcmin","arcsec","mrad"],
+    f:[1,Math.PI/180,10/9,1/360,1/60,1/3600,1000*Math.PI/180] },
+  "Densite":      { i:"🔬", u:["kg/m³","g/cm³","kg/L","lb/ft³","lb/in³","g/mL","oz/gal"],
+    f:[1,1000,1000,16.0185,27679.9,1000,7.48915] },
+  "Debit":        { i:"💧", u:["m³/s","m³/h","L/s","L/min","L/h","gal/min","gal/h","ft³/s","ft³/min"],
+    f:[1,3600,1000,60000,3600000,15850.3,951019,35.3147,2118.88] },
+  "Frequence":    { i:"〰️", u:["Hz","kHz","MHz","GHz","THz","rpm","rad/s","deg/s","BPM"],
+    f:[1,.001,1e-6,1e-9,1e-12,60,2*Math.PI,360,60] },
+  "Temperature":  { i:"🌡️", u:["°C","°F","K","°R"], special:true },
+  "Moment Inertie":{ i:"🔩", u:["kg·m²","g·cm²","lb·ft²","lb·in²","oz·in²"],
+    f:[1,10000,.737562,3417.17,54674.8] },
+  "Couple":       { i:"🔧", u:["N·m","kN·m","N·mm","kgf·m","lbf·ft","lbf·in","ozf·in"],
+    f:[1,.001,1000,.101972,.737562,8.85075,141.612] },
+  "Contrainte":   { i:"🏗️", u:["Pa","kPa","MPa","GPa","bar","psi","ksi","kgf/mm²"],
+    f:[1,.001,1e-6,1e-9,1e-5,.000145038,1.45038e-7,1.01972e-7] },
+  "Viscosite":    { i:"🌊", u:["Pa·s","cP","P","m²/s","St","cSt"],
+    f:[1,1000,10,1,10000,1000000] },
+  "Donnees":      { i:"💾", u:["bit","byte","KB","MB","GB","TB","PB","KiB","MiB","GiB","TiB"],
+    f:[1,8,8000,8e6,8e9,8e12,8e15,8192,8388608,8589934592,8796093022208] },
+  "Debit Donnees":{ i:"📡", u:["bps","Kbps","Mbps","Gbps","Tbps","B/s","KB/s","MB/s","GB/s"],
+    f:[1,1000,1e6,1e9,1e12,8,8000,8e6,8e9] },
+  "Courant":      { i:"⚡", u:["A","mA","µA","kA","MA"],
+    f:[1,1000,1e6,.001,1e-6] },
+  "Tension":      { i:"🔌", u:["V","mV","µV","kV","MV"],
+    f:[1,1000,1e6,.001,1e-6] },
+  "Resistance":   { i:"🔋", u:["Ω","mΩ","kΩ","MΩ","GΩ"],
+    f:[1,1000,.001,1e-6,1e-9] },
+  "Capacite Elec":{ i:"🔋", u:["F","mF","µF","nF","pF"],
+    f:[1,1000,1e6,1e9,1e12] },
+  "Charge Elec":  { i:"⚡", u:["C","mC","µC","Ah","mAh"],
+    f:[1,1000,1e6,1/3600,1000/3600] },
+  "Acceleration": { i:"🚀", u:["m/s²","cm/s²","ft/s²","g (9.81)","gal"],
+    f:[1,100,3.28084,1/9.80665,100] },
+  "Concentration":{ i:"🧪", u:["mol/L","mmol/L","µmol/L","M","ppm","ppb","%","g/L"],
+    f:[1,1000,1e6,1,1000,1e6,.01,1] },
+};
+
+// ── Compound definitions ──────────────────────────────────────────────────────
+const CI = {
+  "Pression":      {op:"÷",num:"Force",    den:"Surface",  e:1, bf:1e6  },
+  "Contrainte":    {op:"÷",num:"Force",    den:"Surface",  e:1, bf:1e6  },
+  "Vitesse":       {op:"÷",num:"Longueur", den:"Temps",    e:1, bf:1.0  },
+  "Debit":         {op:"÷",num:"Volume",   den:"Temps",    e:1, bf:1e-6 },
+  "Debit Donnees": {op:"÷",num:"Donnees",  den:"Temps",    e:1, bf:1e3  },
+  "Densite":       {op:"÷",num:"Masse",    den:"Volume",   e:1, bf:1e3  },
+  "Puissance":     {op:"÷",num:"Energie",  den:"Temps",    e:1, bf:1e3  },
+  "Acceleration":  {op:"÷",num:"Longueur", den:"Temps",    e:2, bf:1e3  },
+  "Couple":        {op:"×",num:"Force",    den:"Longueur", e:1, bf:1e-3 },
+  "Moment Inertie":{op:"×",num:"Masse",   den:"Longueur", e:2, bf:1e-12},
+};
+
+// ── DOM ───────────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const typeSelect = $('typeSelect'), valueInput  = $('valueInput'),
+      unit1Sel   = $('unit1Sel'),   unit1Wrap   = $('unit1Wrap'),
+      cmpPanel   = $('cmpPanel'),   cmpNumSel   = $('cmpNumSel'),
+      cmpOp      = $('cmpOp'),      cmpDenSel   = $('cmpDenSel'),
+      cmpExp     = $('cmpExp'),     cmpBtn      = $('cmpBtn'),
+      swapBtn    = $('swapBtn'),    unit2Sel    = $('unit2Sel'),
+      resultInput= $('resultInput'),statusBar   = $('statusBar'),
+      fromLbl    = $('fromLbl');
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+function init() {
+  for (const [name, d] of Object.entries(UT)) {
+    const o = document.createElement('option');
+    o.value = name; o.textContent = `${d.i}  ${name}`;
+    typeSelect.appendChild(o);
+  }
+  // restore settings
+  $('precSlider').value = precision;
+  $('precVal').textContent = precision;
+  if (sciMode) $('modeSci').checked = true;
+
+  onTypeChange();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+// ── Type change ───────────────────────────────────────────────────────────────
+function onTypeChange() {
+  const key = typeSelect.value;
+  // reset compound silently
+  if (cmpActive) { cmpActive = false; syncCmpUI(); }
+
+  const hasCmp = key in CI;
+  cmpBtn.style.display = hasCmp ? 'block' : 'none';
+  if (hasCmp) {
+    const info = CI[key];
+    fill(cmpNumSel, UT[info.num].u);
+    fill(cmpDenSel, UT[info.den].u);
+    cmpOp.textContent = info.op;
+    cmpExp.classList.toggle('hidden', info.e !== 2);
+  }
+  const units = UT[key].u;
+  fill(unit1Sel, units); fill(unit2Sel, units);
+  unit1Sel.selectedIndex = 0;
+  unit2Sel.selectedIndex = Math.min(1, units.length - 1);
+  doConvert();
+}
+
+function fill(sel, units) {
+  sel.innerHTML = '';
+  units.forEach(u => { const o = document.createElement('option'); o.value = o.textContent = u; sel.appendChild(o); });
+}
+
+// ── Compound toggle ───────────────────────────────────────────────────────────
+function toggleCmp() { cmpActive = !cmpActive; syncCmpUI(); doConvert(); }
+
+function syncCmpUI() {
+  unit1Wrap.style.display  = cmpActive ? 'none' : '';
+  cmpPanel.style.display   = cmpActive ? 'block' : 'none';
+  swapBtn.disabled         = cmpActive;
+  if (cmpActive) {
+    cmpBtn.textContent = '⊖  Mode normal (unités directes)';
+    cmpBtn.classList.add('active');
+    fromLbl.textContent = 'DE (composé)';
+  } else {
+    cmpBtn.textContent = '⊕  Décomposer en unités composées';
+    cmpBtn.classList.remove('active');
+    fromLbl.textContent = 'DE';
+  }
+}
+
+function swapUnits() {
+  const i = unit1Sel.selectedIndex, j = unit2Sel.selectedIndex;
+  unit1Sel.selectedIndex = j; unit2Sel.selectedIndex = i;
+  doConvert();
+}
+
+// ── Conversion ────────────────────────────────────────────────────────────────
+function doConvert() {
+  const val = parseFloat(valueInput.value.replace(',','.'));
+  const key = typeSelect.value, u2 = unit2Sel.value;
+  if (isNaN(val)) { resultInput.value = '—'; setStatus('⚠  Valeur invalide','err'); return; }
+
+  try {
+    let result, lbl;
+    if (cmpActive && key in CI) {
+      const info = CI[key];
+      const nd = UT[info.num], dd = UT[info.den];
+      const nu = cmpNumSel.value, du = cmpDenSel.value, e = info.e;
+      const nb = val / nd.f[nd.u.indexOf(nu)];
+      const db = 1   / dd.f[dd.u.indexOf(du)];
+      const cib = info.op === '÷' ? nb / Math.pow(db,e) : nb * Math.pow(db,e);
+      const cd = UT[key];
+      result = cib * info.bf * cd.f[cd.u.indexOf(u2)];
+      lbl = `✓  ${val} ${nu} ${info.op} ${du}${e===2?'²':''}  =  ${fmt(result)} ${u2}`;
+    } else {
+      const u1 = unit1Sel.value, d = UT[key];
+      result = d.special ? convertTemp(val,u1,u2)
+             : (val / d.f[d.u.indexOf(u1)]) * d.f[d.u.indexOf(u2)];
+      lbl = `✓  ${val} ${u1}  =  ${fmt(result)} ${u2}`;
+    }
+    resultInput.value = fmt(result);
+    setStatus(lbl, 'ok');
+  } catch(e) { resultInput.value = 'Erreur'; setStatus('⚠  '+e.message,'err'); }
+}
+
+function convertTemp(v, f, t) {
+  const tC = {'°C':x=>x,'°F':x=>(x-32)*5/9,'K':x=>x-273.15,'°R':x=>(x-491.67)*5/9};
+  const fC = {'°C':x=>x,'°F':x=>x*9/5+32, 'K':x=>x+273.15, '°R':x=>(x+273.15)*9/5};
+  return fC[t](tC[f](v));
+}
+
+function fmt(v) {
+  if (sciMode && (Math.abs(v)>=1e6 || (v!==0 && Math.abs(v)<1e-3))) return v.toExponential(precision);
+  let s = v.toFixed(precision).replace(/\.?0+$/,'');
+  return s || '0';
+}
+
+function setStatus(msg, cls='') {
+  statusBar.textContent = '  '+msg;
+  statusBar.className = 'status '+cls;
+}
+
+// ── Favourites ────────────────────────────────────────────────────────────────
+function saveFav() {
+  localStorage.setItem('fav', JSON.stringify({
+    type: typeSelect.value, u1: unit1Sel.value, u2: unit2Sel.value, val: valueInput.value
+  }));
+  setStatus('✓  Favori sauvegardé','ok');
+}
+
+function loadFav() {
+  const r = localStorage.getItem('fav');
+  if (!r) { setStatus('⚠  Aucun favori','err'); return; }
+  const f = JSON.parse(r);
+  typeSelect.value = f.type; onTypeChange();
+  unit1Sel.value = f.u1; unit2Sel.value = f.u2; valueInput.value = f.val;
+  doConvert(); setStatus('✓  Favori chargé','ok');
+}
+
+// ── Settings modal ────────────────────────────────────────────────────────────
+function openSettings() { $('settingsOverlay').classList.add('show'); }
+function bgClick(e)     { if (e.target === $('settingsOverlay')) applySettings(); }
+function applySettings() {
+  precision = +$('precSlider').value;
+  sciMode   = +document.querySelector('input[name=sci]:checked').value;
+  localStorage.setItem('prec', precision);
+  localStorage.setItem('sci',  sciMode);
+  $('settingsOverlay').classList.remove('show');
+  doConvert();
+}
+
+init();
+</script>
+</body>
+</html>
